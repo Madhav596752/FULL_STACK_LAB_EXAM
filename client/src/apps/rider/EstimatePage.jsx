@@ -7,7 +7,7 @@ import { api, getErrorMessage } from '../../api/client.js';
 import { connectSocket, disconnectSocket } from '../../api/socket.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useRideStore } from '../../store/rideStore.js';
-import { formatKm, formatMinutes } from '../../utils/format.js';
+import { formatKm, formatMinutes, formatRupees } from '../../utils/format.js';
 import MapBase from '../../map/MapBase.jsx';
 import FitBounds from '../../map/FitBounds.jsx';
 import { dropIcon, pickupIcon } from '../../map/markers.js';
@@ -38,7 +38,7 @@ export default function EstimatePage() {
 
   if (!estimate) return <Navigate to="/" replace />;
 
-  const { route } = estimate;
+  const { route, fare } = estimate;
   const toLatLng = (place) => [place.point.coordinates[1], place.point.coordinates[0]];
 
   async function bookRide() {
@@ -85,13 +85,38 @@ export default function EstimatePage() {
             <p className="text-sm text-gray-600">
               Trip distance · {formatKm(route.distanceM)} · {formatMinutes(route.durationS)}
             </p>
-            <p className="mt-1 text-sm font-semibold">
-              Fare is calculated after a captain accepts.
-            </p>
+            <p className="mt-1 text-sm font-semibold">Fare is locked when you book.</p>
           </div>
           <span className="rounded-full bg-brand px-3 py-2 text-sm font-bold">
             Online captains: {onlineCaptains === null ? '…' : onlineCaptains}
           </span>
+        </div>
+
+        <div className="mt-3 rounded-lg border border-gray-200 p-3 text-sm">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="font-bold">Fare breakdown</p>
+            {fare.surge > 1 && (
+              <span className="rounded-full bg-danger px-2 py-1 text-xs font-bold text-white">
+                ⚡ Surge x{fare.surge}
+              </span>
+            )}
+          </div>
+          <p className="flex justify-between">
+            <span>Base fare</span>
+            <span>{formatRupees(fare.base)}</span>
+          </p>
+          <p className="flex justify-between">
+            <span>Distance ({formatKm(route.distanceM)})</span>
+            <span>{formatRupees(fare.distance)}</span>
+          </p>
+          <p className="flex justify-between">
+            <span>Time ({formatMinutes(route.durationS)})</span>
+            <span>{formatRupees(fare.time)}</span>
+          </p>
+          <p className="mt-2 flex justify-between border-t border-gray-200 pt-2 text-lg font-extrabold">
+            <span>Total</span>
+            <span>{formatRupees(fare.total)}</span>
+          </p>
         </div>
 
         {onlineCaptains === 0 && (

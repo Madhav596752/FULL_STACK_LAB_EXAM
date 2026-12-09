@@ -13,3 +13,6 @@ export function disconnectSocket() {
   if (socket) socket.disconnect();
   socket = null;
 }
+
+// The already-connected socket, for emitting events from a component.
+export const getSocket = () => socket;

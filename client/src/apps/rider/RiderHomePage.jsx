@@ -152,9 +152,17 @@ export default function RiderHomePage() {
         >
           {loading ? 'Calculating route…' : 'Review route'}
         </button>
-        <Link to="/support" className="mt-3 block text-center text-sm font-semibold underline">
-          Help or report an issue
-        </Link>
+        <div className="mt-3 flex items-center justify-center gap-4 text-sm font-semibold">
+          <Link to="/history" className="underline">
+            Ride history
+          </Link>
+          <Link to="/wallet" className="underline">
+            Wallet
+          </Link>
+          <Link to="/support" className="underline">
+            Support
+          </Link>
+        </div>
         <Disclaimer />
       </div>
     </div>
