@@ -11,7 +11,7 @@ Bike-taxi platform: Rider app, Captain app, Admin console, and a 20-captain rout
 |---|---|---|---|
 | `MADHAV GARG` | `2415800051`
 | `GOPAL KASHYAP` | `2415800047` 
-| `LAKSHMI` | `2415800050` 
+| `LAXMI` | `2415800050` 
 | `LAKSHAY GOYAL` | `2415800049` 
 | `KRITIKA KANCHAN` | `2415800048` 
 
