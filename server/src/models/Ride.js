@@ -69,5 +69,6 @@ const rideSchema = new mongoose.Schema(
 rideSchema.index({ riderId: 1, createdAt: -1 });
 rideSchema.index({ captainId: 1, createdAt: -1 });
 rideSchema.index({ status: 1 });
+rideSchema.index({ shareToken: 1 }, { sparse: true });
 
 export const Ride = mongoose.model('Ride', rideSchema);

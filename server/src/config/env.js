@@ -23,4 +23,5 @@ export const env = {
   osrmUrl: process.env.OSRM_URL || 'https://router.project-osrm.org',
   offerTimeoutMs: Number(process.env.OFFER_TIMEOUT_MS) || 15000, // used from Phase 2 (dispatch)
   serviceCenter: { lat: centerLat, lng: centerLng },
+  simAllowOtp: process.env.SIM_ALLOW_OTP === 'true',
 };

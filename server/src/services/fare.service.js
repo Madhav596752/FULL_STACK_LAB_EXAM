@@ -3,6 +3,7 @@ import { httpError } from '../utils/httpError.js';
 import { haversineKm, isInServiceArea, toGeoPoint } from '../utils/geo.js';
 import { getRoute } from './routing.service.js';
 import { getSettings } from './settings.service.js';
+import { getSurge } from './surge.service.js';
 
 const ESTIMATE_VALID_MS = 5 * 60 * 1000;
 const FARE_LOCK_TOLERANCE = 0.2;
@@ -31,7 +32,7 @@ export function applyFareLock({ estimatedFare, estimatedKm, actualKm, actualMin,
   return calculateFare({ km: actualKm, min: actualMin, surge: estimatedFare.surge, settings });
 }
 
-// POST /fares/estimate returns a route only; fare is calculated after a captain accepts.
+// POST /fares/estimate returns the route AND the fare, so the rider sees the price before booking.
 export async function createEstimate(riderId, pickup, drop) {
   const settings = await getSettings();
 
@@ -43,11 +44,21 @@ export async function createEstimate(riderId, pickup, drop) {
   }
 
   const route = await getRoute(pickup, drop);
+  // The fare is stored with the estimate: /rides copies it from here, so a fare sent by the
+  // client is never read. Surge is for the pickup's geohash6 cell, capped by admin settings.
+  const surge = getSurge(pickup.lat, pickup.lng, settings.surgeCap);
+  const fare = calculateFare({
+    km: route.distanceM / 1000,
+    min: route.durationS / 60,
+    surge,
+    settings,
+  });
   const estimate = await Estimate.create({
     riderId,
     pickup: { address: pickup.address || '', point: toGeoPoint(pickup) },
     drop: { address: drop.address || '', point: toGeoPoint(drop) },
     route,
+    fare,
     expiresAt: new Date(Date.now() + ESTIMATE_VALID_MS),
   });
 
@@ -56,6 +67,7 @@ export async function createEstimate(riderId, pickup, drop) {
     pickup: estimate.pickup,
     drop: estimate.drop,
     route: estimate.route,
+    fare: estimate.fare,
     expiresAt: estimate.expiresAt,
   };
 }

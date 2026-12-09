@@ -18,6 +18,14 @@ const estimateSchema = new mongoose.Schema({
     durationS: Number,
     approximate: { type: Boolean, default: false },
   },
+  // Fare breakdown in paise, computed by the server at estimate time (SPEC section 4.1).
+  fare: {
+    base: Number,
+    distance: Number,
+    time: Number,
+    surge: Number,
+    total: Number,
+  },
   rideId: { type: mongoose.Schema.Types.ObjectId, ref: 'Ride', default: null },
   // TTL index: MongoDB deletes the document at expiresAt (checked about once a minute,
   // so always compare expiresAt with the current time when reading too).
