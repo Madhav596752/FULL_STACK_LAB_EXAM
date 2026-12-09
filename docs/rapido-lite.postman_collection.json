@@ -1,0 +1,458 @@
+{
+  "info": {
+    "name": "Rapido-lite (PS 05) API",
+    "_postman_id": "9f6b8c42-4c6e-4b64-a6cb-5e22a91a4505",
+    "description": "Complete REST API collection for Rapido-lite (base /api/v1). Log in as Rider, Captain, or Admin and set the corresponding token variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "riderToken", "value": "" },
+    { "key": "captainToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "estimateId", "value": "" },
+    { "key": "rideId", "value": "" },
+    { "key": "captainId", "value": "" },
+    { "key": "ticketId", "value": "" },
+    { "key": "shareToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health & Public",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Track Shared Ride (Public)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/track/{{shareToken}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Rider or Captain",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Rider\",\n  \"email\": \"newrider@demo.com\",\n  \"phone\": \"9876543210\",\n  \"password\": \"Rider@123\",\n  \"role\": \"RIDER\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login (Rider / Captain / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rider1@demo.com\",\n  \"password\": \"Rider@123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Captains",
+      "item": [
+        {
+          "name": "List Captain Hubs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{captainToken}}" }],
+            "url": "{{baseUrl}}/captains/hubs"
+          }
+        },
+        {
+          "name": "Get My Captain Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{captainToken}}" }],
+            "url": "{{baseUrl}}/captains/me"
+          }
+        },
+        {
+          "name": "Get Captain Earnings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{captainToken}}" }],
+            "url": "{{baseUrl}}/captains/me/earnings"
+          }
+        },
+        {
+          "name": "Onboard Captain (Multipart)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{captainToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "vehicleNumber", "value": "UP85 AB 9999", "type": "text" },
+                { "key": "vehicleModel", "value": "Honda Shine", "type": "text" },
+                { "key": "vehicleColour", "value": "Black", "type": "text" },
+                { "key": "licence", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/captains/onboard"
+          }
+        },
+        {
+          "name": "Set Captain Status (ONLINE / OFFLINE)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{captainToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ONLINE\",\n  \"hubId\": \"janam-bhoomi\"\n}"
+            },
+            "url": "{{baseUrl}}/captains/me/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fares",
+      "item": [
+        {
+          "name": "Estimate Fare & Route",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{riderToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickup\": { \"lat\": 27.4924, \"lng\": 77.6737, \"address\": \"Mathura Junction\" },\n  \"drop\": { \"lat\": 27.5048, \"lng\": 77.6697, \"address\": \"Krishna Janmabhoomi\" }\n}"
+            },
+            "url": "{{baseUrl}}/fares/estimate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rides",
+      "item": [
+        {
+          "name": "List My Rides",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }],
+            "url": "{{baseUrl}}/rides?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get Current Active Ride",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }],
+            "url": "{{baseUrl}}/rides/current"
+          }
+        },
+        {
+          "name": "Request Ride",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{riderToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estimateId\": \"{{estimateId}}\",\n  \"paymentMethod\": \"WALLET\"\n}"
+            },
+            "url": "{{baseUrl}}/rides"
+          }
+        },
+        {
+          "name": "Get Ride Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }],
+            "url": "{{baseUrl}}/rides/{{rideId}}"
+          }
+        },
+        {
+          "name": "Accept Ride (Captain)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{captainToken}}" }],
+            "url": "{{baseUrl}}/rides/{{rideId}}/accept"
+          }
+        },
+        {
+          "name": "Mark Arrived (Captain)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{captainToken}}" }],
+            "url": "{{baseUrl}}/rides/{{rideId}}/arrived"
+          }
+        },
+        {
+          "name": "Get Simulator OTP (Dev-Only SIM_ALLOW_OTP=true)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{captainToken}}" }],
+            "url": "{{baseUrl}}/rides/{{rideId}}/sim-otp"
+          }
+        },
+        {
+          "name": "Start Ride with OTP (Captain)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{captainToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"1234\"\n}"
+            },
+            "url": "{{baseUrl}}/rides/{{rideId}}/start"
+          }
+        },
+        {
+          "name": "Complete Ride (Captain)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{captainToken}}" }],
+            "url": "{{baseUrl}}/rides/{{rideId}}/complete"
+          }
+        },
+        {
+          "name": "Cancel Ride (Rider)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }],
+            "url": "{{baseUrl}}/rides/{{rideId}}/cancel"
+          }
+        },
+        {
+          "name": "Rate Ride (Rider or Captain)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{riderToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stars\": 5,\n  \"comment\": \"Smooth ride!\"\n}"
+            },
+            "url": "{{baseUrl}}/rides/{{rideId}}/rating"
+          }
+        },
+        {
+          "name": "Create Share Link (Rider)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }],
+            "url": "{{baseUrl}}/rides/{{rideId}}/share"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wallet & Ledger",
+      "item": [
+        {
+          "name": "Get Wallet Balance",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }],
+            "url": "{{baseUrl}}/wallet"
+          }
+        },
+        {
+          "name": "Top Up Wallet (Rider Demo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{riderToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amountPaise\": 50000\n}"
+            },
+            "url": "{{baseUrl}}/wallet/topup"
+          }
+        },
+        {
+          "name": "List My Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }],
+            "url": "{{baseUrl}}/transactions?page=1&limit=20&sort=-createdAt"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Support",
+      "item": [
+        {
+          "name": "List My Support Tickets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{riderToken}}" }],
+            "url": "{{baseUrl}}/support?page=1&limit=50"
+          }
+        },
+        {
+          "name": "Create Support Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{riderToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"RIDE\",\n  \"subject\": \"Fare question on demo trip\",\n  \"message\": \"Testing support ticket creation for the demo ride.\"\n}"
+            },
+            "url": "{{baseUrl}}/support"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Admin Overview KPIs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/overview"
+          }
+        },
+        {
+          "name": "Admin Live Operations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/live"
+          }
+        },
+        {
+          "name": "List Captains",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/captains?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Approve or Block Captain",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approved\": true\n}"
+            },
+            "url": "{{baseUrl}}/admin/captains/{{captainId}}"
+          }
+        },
+        {
+          "name": "List All Rides",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/rides?page=1&limit=20"
+          }
+        },
+        {
+          "name": "List All Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/transactions?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Refund Completed Wallet Ride",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/rides/{{rideId}}/refund"
+          }
+        },
+        {
+          "name": "Get Pricing & Service Settings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/settings"
+          }
+        },
+        {
+          "name": "Update Pricing & Service Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseFare\": 2000,\n  \"perKm\": 800,\n  \"perMin\": 125,\n  \"minFare\": 3000,\n  \"captainSharePct\": 80,\n  \"surgeCap\": 2\n}"
+            },
+            "url": "{{baseUrl}}/admin/settings"
+          }
+        },
+        {
+          "name": "List Admin Support Tickets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/support?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Resolve / Update Support Ticket",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"adminNote\": \"Checked ride ledger and resolved.\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/support/{{ticketId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
