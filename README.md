@@ -7,24 +7,14 @@ Bike-taxi platform: Rider app, Captain app, Admin console, and a 20-captain rout
 
 ## Team
 
-| Member | Roll No. | Role | GitHub |
+| Member | Roll No. 
 |---|---|---|---|
-| `<Member 1 Name>` | `<Roll No. 1>` | Backend & Dispatch / Ledger | `<@handle1>` |
-| `<Member 2 Name>` | `<Roll No. 2>` | Rider App & Live Maps | `<@handle2>` |
-| `<Member 3 Name>` | `<Roll No. 3>` | Captain App & Simulator | `<@handle3>` |
-| `<Member 4 Name>` | `<Roll No. 4>` | Admin Console, QA & Docs | `<@handle4>` |
+| `MADHAV GARG` | `2415800051`
+| `GOPAL KASHYAP` | `2415800047` 
+| `LAKSHMI` | `2415800050` 
+| `LAKSHAY GOYAL` | `2415800049` 
+| `KRITIKA KANCHAN` | `2415800048` 
 
----
-
-## Live Links
-
-| Resource | URL |
-|---|---|
-| Frontend App (Rider / Captain / Admin) | `<https://your-client-url.vercel.app>` |
-| Backend API (`/api/v1`) | `<https://your-server-url.onrender.com/api/v1>` |
-| Health Check | `<https://your-server-url.onrender.com/api/v1/health>` |
-| Postman Collection | [docs/rapido-lite.postman_collection.json](./docs/rapido-lite.postman_collection.json) |
-| Race-Condition Demo / Video | `<https://your-video-link>` |
 
 ---
 
