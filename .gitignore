@@ -2,3 +2,7 @@ node_modules/
 dist/
 .env
 *.log
+
+# Ignore downloaded project archive and duplicate folder
+FULL_STACK_LAB_EXAM-main.zip
+/FULL_STACK_LAB_EXAM-main/

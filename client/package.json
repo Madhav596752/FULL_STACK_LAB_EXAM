@@ -16,6 +16,7 @@
     "react-hot-toast": "^2.6.1",
     "react-leaflet": "^4.2.1",
     "react-router-dom": "^6.30.6",
+    "recharts": "^2.15.3",
     "socket.io-client": "^4.8.4",
     "zod": "^3.25.76",
     "zustand": "^5.1.0"
