@@ -6,6 +6,10 @@ export const getMe = asyncHandler(async (req, res) => {
   sendSuccess(res, await captainService.getMyCaptain(req.user.id));
 });
 
+export const getEarnings = asyncHandler(async (req, res) => {
+  sendSuccess(res, await captainService.getMyEarnings(req.user.id));
+});
+
 export const getHubs = asyncHandler(async (req, res) => {
   sendSuccess(res, captainService.listHubs());
 });

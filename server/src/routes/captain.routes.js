@@ -11,6 +11,7 @@ router.use(requireAuth, requireRole('CAPTAIN'));
 
 router.get('/hubs', controller.getHubs);
 router.get('/me', controller.getMe);
+router.get('/me/earnings', controller.getEarnings);
 // multer must run before validate, because it is what fills req.body for multipart forms.
 router.post('/onboard', uploadLicence, validate(onboardSchema), controller.onboard);
 router.patch('/me/status', validate(statusSchema), controller.setStatus);

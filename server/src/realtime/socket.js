@@ -10,42 +10,44 @@ import { registerCaptainHandlers } from './captain.handlers.js';
 const ONLINE_CAPTAIN_ROOM = 'captains:online';
 let io;
 
+async function initCaptainSocketState(socket, captain) {
+  socket.data.captainId = captain.id;
+  socket.data.captainStatus = captain.status;
+  socket.data.hubId = captain.hubId;
+  // Only approved captains connecting as simulator clients may supply live route coordinates.
+  socket.data.isSimulated = Boolean(captain.approved && socket.handshake.auth?.simulated === true);
+
+  const dbLocation =
+    captain.location?.coordinates?.length === 2
+      ? { lng: captain.location.coordinates[0], lat: captain.location.coordinates[1] }
+      : null;
+  const hubLocation = ['ONLINE', 'ON_TRIP'].includes(captain.status)
+    ? getHub(captain.hubId)?.location
+    : null;
+  const initialLocation = socket.data.isSimulated
+    ? dbLocation || hubLocation
+    : hubLocation || dbLocation;
+  if (initialLocation) liveStore.setLocation(captain.id, initialLocation);
+  liveStore.setStatus(captain.id, captain.status);
+
+  if (captain.currentRideId) {
+    const ride = await Ride.findById(captain.currentRideId).select('riderId');
+    if (ride) {
+      liveStore.setRide(captain.id, { rideId: ride.id, riderId: ride.riderId.toString() });
+      socket.data.rideId = ride.id;
+    }
+  }
+}
+
 async function authenticateSocket(socket, next) {
   try {
     socket.data.user = await authenticateToken(socket.handshake.auth?.token);
 
     if (socket.data.user.role === 'CAPTAIN') {
       const captain = await Captain.findOne({ userId: socket.data.user.id }).select(
-        'status currentRideId location hubId',
+        'approved status currentRideId location hubId',
       );
-      if (captain) {
-        socket.data.captainId = captain.id;
-        socket.data.captainStatus = captain.status;
-        socket.data.hubId = captain.hubId;
-        const hubLocation = ['ONLINE', 'ON_TRIP'].includes(captain.status)
-          ? getHub(captain.hubId)?.location
-          : null;
-        if (hubLocation) {
-          liveStore.setLocation(captain.id, hubLocation);
-        } else if (captain.location?.coordinates?.length === 2) {
-          liveStore.setLocation(captain.id, {
-            lng: captain.location.coordinates[0],
-            lat: captain.location.coordinates[1],
-          });
-        }
-        liveStore.setStatus(captain.id, captain.status);
-
-        if (captain.currentRideId) {
-          const ride = await Ride.findById(captain.currentRideId).select('riderId');
-          if (ride) {
-            liveStore.setRide(captain.id, {
-              rideId: ride.id,
-              riderId: ride.riderId.toString(),
-            });
-            socket.data.rideId = ride.id;
-          }
-        }
-      }
+      if (captain) await initCaptainSocketState(socket, captain);
     }
     next();
   } catch (error) {

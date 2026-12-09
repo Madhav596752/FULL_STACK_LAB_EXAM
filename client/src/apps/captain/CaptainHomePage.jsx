@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Marker, Polyline, Popup } from 'react-leaflet';
 import polyline from '@mapbox/polyline';
 import toast from 'react-hot-toast';
 import { api, getErrorCode, getErrorMessage } from '../../api/client.js';
-import { connectSocket, disconnectSocket } from '../../api/socket.js';
+import { connectSocket, disconnectSocket, getSocket } from '../../api/socket.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { formatKm, formatMinutes } from '../../utils/format.js';
 import { haversineKm } from '../../utils/geo.js';
@@ -21,6 +22,7 @@ import {
   separatedPickupIcon,
 } from '../../map/markers.js';
 import CaptainOnboardForm from './CaptainOnboardForm.jsx';
+import OfferCard from './OfferCard.jsx';
 
 const STATUS_LABEL = {
   OFFLINE: '⚫ You are offline',
@@ -29,11 +31,13 @@ const STATUS_LABEL = {
 };
 
 export default function CaptainHomePage() {
+  const navigate = useNavigate();
   const token = useAuthStore((state) => state.token);
   const [captain, setCaptain] = useState(null);
   const [hubs, setHubs] = useState([]);
   const [hubId, setHubId] = useState('');
-  const [offers, setOffers] = useState([]);
+  const [offer, setOffer] = useState(null); // dispatch sends one offer at a time
+  const [answering, setAnswering] = useState(false);
   const [activeRide, setActiveRide] = useState(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -62,6 +66,10 @@ export default function CaptainHomePage() {
       if (currentPosition) setPosition(currentPosition);
       if (data.data.status === 'ON_TRIP') {
         const { data: currentRide } = await api.get('/rides/current');
+        if (currentRide.data?.rideId) {
+          navigate(`/captain/ride/${currentRide.data.rideId}`, { replace: true });
+          return;
+        }
         setActiveRide(currentRide.data);
       }
     } catch (error) {
@@ -115,18 +123,13 @@ export default function CaptainHomePage() {
     const socket = connectSocket(token);
     const onConnectionError = (error) => toast.error(`Live connection failed: ${error.message}`);
     socket.on('connect_error', onConnectionError);
-    const addOffer = (offer) => {
-      setOffers((current) =>
-        current.some((item) => item.rideId === offer.rideId) ? current : [...current, offer],
-      );
-    };
+    const addOffer = (newOffer) => setOffer(newOffer);
+    // offer:closed = my offer expired/declined; ride:closed = ride taken or cancelled.
     const removeOffer = ({ rideId }) =>
-      setOffers((current) => current.filter((offer) => offer.rideId !== rideId));
+      setOffer((current) => (current?.rideId === rideId ? null : current));
     const onRideAccepted = (ride) => {
-      setActiveRide(ride);
-      setOffers([]);
-      setCaptain((current) => ({ ...current, status: 'ON_TRIP', currentRideId: ride.rideId }));
-      if (ride.captainLocation) setPosition(ride.captainLocation);
+      setOffer(null);
+      navigate(`/captain/ride/${ride.rideId}`);
     };
     const onRideCancelled = ({ rideId, captainLocation }) => {
       setActiveRide((current) => (current?.rideId === rideId ? null : current));
@@ -137,13 +140,15 @@ export default function CaptainHomePage() {
       );
       if (captainLocation) setPosition(captainLocation);
     };
-    socket.on('ride:request', addOffer);
+    socket.on('offer:new', addOffer);
+    socket.on('offer:closed', removeOffer);
     socket.on('ride:closed', removeOffer);
     socket.on('ride:accepted', onRideAccepted);
     socket.on('ride:cancelled', onRideCancelled);
 
     return () => {
-      socket.off('ride:request', addOffer);
+      socket.off('offer:new', addOffer);
+      socket.off('offer:closed', removeOffer);
       socket.off('ride:closed', removeOffer);
       socket.off('ride:accepted', onRideAccepted);
       socket.off('ride:cancelled', onRideCancelled);
@@ -166,6 +171,7 @@ export default function CaptainHomePage() {
           lng: data.data.location.coordinates[0],
         });
       }
+      if (!goingOnline) setOffer(null);
       toast.success(goingOnline ? 'You are online' : 'You are offline');
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -174,24 +180,25 @@ export default function CaptainHomePage() {
     }
   }
 
-  async function acceptOffer(offer) {
-    try {
-      const { data } = await api.post(`/rides/${offer.rideId}/accept`);
-      setActiveRide(data.data);
-      setOffers([]);
-      setCaptain((current) => ({
-        ...current,
-        status: 'ON_TRIP',
-        currentRideId: data.data.rideId,
-      }));
-      if (data.data.captainLocation) {
-        setPosition(data.data.captainLocation);
+  // Both buttons use the socket with an ack: the server's answer (ok / OFFER_EXPIRED / ...)
+  // comes back on the same call, so we know immediately whether we won the ride.
+  function answerOffer(event) {
+    setAnswering(true);
+    getSocket().emit(event, { rideId: offer.rideId }, (reply) => {
+      setAnswering(false);
+      if (!reply?.ok) {
+        setOffer(null);
+        toast.error(reply?.message || 'Offer is no longer available');
+        return;
       }
+      if (event === 'offer:decline') {
+        setOffer(null);
+        return;
+      }
+      setOffer(null);
       toast.success('Ride accepted');
-    } catch (error) {
-      setOffers((current) => current.filter((item) => item.rideId !== offer.rideId));
-      toast.error(getErrorMessage(error));
-    }
+      navigate(`/captain/ride/${reply.data.rideId}`);
+    });
   }
 
   if (loading) {
@@ -341,25 +348,14 @@ export default function CaptainHomePage() {
                 )}
               </div>
             )}
-            {!activeRide && captain.status === 'ONLINE' && offers.length > 0 && (
-              <div className="mb-3 max-h-52 space-y-2 overflow-y-auto">
-                {offers.map((offer) => (
-                  <div key={offer.rideId} className="rounded-lg border p-3">
-                    <p className="font-bold">New ride request</p>
-                    <p className="text-sm">Pickup: {offer.pickup.address}</p>
-                    <p className="text-sm">Drop: {offer.drop.address}</p>
-                    <p className="text-xs text-gray-600">
-                      Trip: {(offer.route.distanceM / 1000).toFixed(1)} km
-                    </p>
-                    <button
-                      onClick={() => acceptOffer(offer)}
-                      className="mt-2 w-full rounded-lg bg-brand py-2 font-semibold"
-                    >
-                      Accept ride
-                    </button>
-                  </div>
-                ))}
-              </div>
+            {!activeRide && captain.status === 'ONLINE' && offer && (
+              <OfferCard
+                key={offer.rideId}
+                offer={offer}
+                busy={answering}
+                onAccept={() => answerOffer('offer:accept')}
+                onDecline={() => answerOffer('offer:decline')}
+              />
             )}
             <button
               onClick={toggleStatus}
