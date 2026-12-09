@@ -18,5 +18,9 @@ const transactionSchema = new mongoose.Schema(
 );
 
 transactionSchema.index({ userId: 1, createdAt: -1 });
+transactionSchema.index(
+  { rideId: 1, userId: 1, type: 1 },
+  { unique: true, partialFilterExpression: { type: 'REFUND', rideId: { $exists: true } } },
+);
 
 export const Transaction = mongoose.model('Transaction', transactionSchema);

@@ -9,9 +9,10 @@ export const onboardSchema = z.object({
 
 export const statusSchema = z.object({
   status: z.enum(['ONLINE', 'OFFLINE']),
-  // Current position, needed when going ONLINE so we know where the captain is.
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
+  hubId: z.enum(['gla-university', 'janam-bhoomi', 'chhatikara']).optional(),
+}).refine((data) => data.status !== 'ONLINE' || data.hubId, {
+  message: 'Select a hub before going online',
+  path: ['hubId'],
 });
 
 // Same checks are used for socket location events.

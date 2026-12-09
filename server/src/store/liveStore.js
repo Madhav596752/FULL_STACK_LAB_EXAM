@@ -18,6 +18,22 @@ export function setStatus(captainId, status) {
   else captains.set(captainId, { status, ts: Date.now() });
 }
 
+export function setRide(captainId, { rideId, riderId }) {
+  const entry = captains.get(captainId);
+  if (entry) {
+    entry.rideId = rideId;
+    entry.riderId = riderId;
+  }
+}
+
+export function clearRide(captainId) {
+  const entry = captains.get(captainId);
+  if (entry) {
+    delete entry.rideId;
+    delete entry.riderId;
+  }
+}
+
 export function markSynced(captainId) {
   const entry = captains.get(captainId);
   if (entry) entry.dbSyncedAt = Date.now();

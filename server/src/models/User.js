@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
+    username: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
     phone: { type: String, required: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     // select:false so the hash never leaks by accident. Login asks for it explicitly.

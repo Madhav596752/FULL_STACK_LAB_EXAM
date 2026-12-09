@@ -13,6 +13,19 @@ const rideSchema = new mongoose.Schema(
   {
     riderId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     captainId: { type: mongoose.Schema.Types.ObjectId, ref: 'Captain', default: null },
+    captainRoute: {
+      polyline: String,
+      distanceM: Number,
+      durationS: Number,
+      approximate: Boolean,
+    },
+    captainDistanceM: Number,
+    captainEtaS: Number,
+    captainLocation: {
+      type: { type: String, enum: ['Point'], default: 'Point' },
+      coordinates: { type: [Number], default: undefined },
+      approximate: Boolean,
+    },
     pickup: place,
     drop: place,
     route: {

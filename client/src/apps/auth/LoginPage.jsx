@@ -39,9 +39,9 @@ export default function LoginPage() {
     <AuthLayout title="Log in">
       <form onSubmit={handleSubmit} noValidate>
         <Field
-          label="Email"
+          label="Email or admin username"
           name="email"
-          type="email"
+          type="text"
           value={form.email}
           onChange={update}
           error={errors.email}

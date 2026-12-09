@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Marker, useMapEvents } from 'react-leaflet';
 import toast from 'react-hot-toast';
 import { api, getErrorMessage } from '../../api/client.js';
 import { reverseGeocode } from '../../api/geocode.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useRideStore } from '../../store/rideStore.js';
+import { connectSocket, disconnectSocket } from '../../api/socket.js';
 import { getCurrentPosition } from '../../utils/location.js';
 import MapBase from '../../map/MapBase.jsx';
 import FitBounds from '../../map/FitBounds.jsx';
@@ -22,11 +23,29 @@ function MapClickHandler({ onPick }) {
 export default function RiderHomePage() {
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
+  const token = useAuthStore((state) => state.token);
   const { pickup, drop, setPickup, setDrop, setEstimate } = useRideStore();
   const [active, setActive] = useState('pickup'); // which field the next map tap fills
   const [loading, setLoading] = useState(false);
+  const [onlineCaptains, setOnlineCaptains] = useState(0);
 
   const setters = { pickup: setPickup, drop: setDrop };
+
+  useEffect(() => {
+    const socket = connectSocket(token);
+    const updateCount = ({ count }) => setOnlineCaptains(count);
+    socket.on('captains:count', updateCount);
+    api
+      .get('/rides/current')
+      .then(({ data }) => {
+        if (data.data) navigate(`/ride/${data.data.rideId}`, { replace: true });
+      })
+      .catch((error) => toast.error(getErrorMessage(error)));
+    return () => {
+      socket.off('captains:count', updateCount);
+      disconnectSocket();
+    };
+  }, [navigate, token]);
 
   // Pin dropped or dragged: show it immediately, then look up its address.
   async function setFromCoords(kind, lat, lng) {
@@ -101,6 +120,9 @@ export default function RiderHomePage() {
       >
         Logout
       </button>
+      <div className="absolute left-3 top-3 z-[1000] rounded-lg bg-white px-3 py-2 text-sm font-semibold shadow">
+        Online captains: {onlineCaptains}
+      </div>
 
       <div className="absolute inset-x-0 bottom-0 z-[1000] rounded-t-2xl bg-white p-4 shadow-2xl">
         <h2 className="mb-3 text-lg font-bold">Where to?</h2>
@@ -128,8 +150,11 @@ export default function RiderHomePage() {
           disabled={!pickup || !drop || loading}
           className="mt-4 w-full rounded-xl bg-brand py-3 text-lg font-bold disabled:opacity-50"
         >
-          {loading ? 'Calculating fare…' : 'See fare'}
+          {loading ? 'Calculating route…' : 'Review route'}
         </button>
+        <Link to="/support" className="mt-3 block text-center text-sm font-semibold underline">
+          Help or report an issue
+        </Link>
         <Disclaimer />
       </div>
     </div>

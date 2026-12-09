@@ -1,13 +1,18 @@
 import { Captain } from '../models/Captain.js';
 import { httpError } from '../utils/httpError.js';
 import { toGeoPoint } from '../utils/geo.js';
-import { env } from '../config/env.js';
 import * as liveStore from '../store/liveStore.js';
+import { getHub, getHubs } from './virtualCaptains.service.js';
+import { broadcastOnlineCaptainCount, getIo } from '../realtime/socket.js';
 
 export async function getMyCaptain(userId) {
   const captain = await Captain.findOne({ userId });
   if (!captain) throw httpError(404, 'NOT_ONBOARDED', 'Please complete captain onboarding first');
   return captain;
+}
+
+export function listHubs() {
+  return getHubs();
 }
 
 export async function onboard(userId, { vehicleNumber, vehicleModel, vehicleColour }, licenceFile) {
@@ -33,12 +38,15 @@ export async function onboard(userId, { vehicleNumber, vehicleModel, vehicleColo
 // ONLINE / OFFLINE toggle.
 // The update is conditional (not ON_TRIP), so toggling can never overwrite a ride assignment
 // that happens at the same moment.
-export async function setStatus(userId, { status, lat, lng }) {
+export async function setStatus(userId, { status, hubId }) {
   const changes = { status, lastSeenAt: new Date() };
 
-  // If the browser could not give a position, start from the city centre so matching still works.
-  const position = { lat: lat ?? env.serviceCenter.lat, lng: lng ?? env.serviceCenter.lng };
-  if (status === 'ONLINE') changes.location = toGeoPoint(position);
+  if (status === 'ONLINE') {
+    const hub = getHub(hubId);
+    if (!hub) throw httpError(400, 'INVALID_HUB', 'Select one of the available captain hubs');
+    changes.hubId = hub.id;
+    changes.location = toGeoPoint(hub.location);
+  }
 
   const captain = await Captain.findOneAndUpdate(
     { userId, approved: true, status: { $ne: 'ON_TRIP' } },
@@ -48,11 +56,19 @@ export async function setStatus(userId, { status, lat, lng }) {
   if (!captain) await explainWhyStatusFailed(userId);
 
   if (status === 'ONLINE') {
-    liveStore.setLocation(captain.id, position);
+    liveStore.setLocation(captain.id, getHub(captain.hubId).location);
     liveStore.setStatus(captain.id, 'ONLINE');
     liveStore.markSynced(captain.id); // Mongo already has this position
   } else {
     liveStore.remove(captain.id);
+  }
+
+  const io = getIo();
+  if (io) {
+    const room = `captain:${captain.id}`;
+    if (status === 'ONLINE') await io.in(room).socketsJoin('captains:online');
+    else await io.in(room).socketsLeave('captains:online');
+    broadcastOnlineCaptainCount();
   }
   return captain;
 }

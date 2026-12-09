@@ -20,6 +20,7 @@ const captainSchema = new mongoose.Schema(
     ],
     approved: { type: Boolean, default: false },
     status: { type: String, enum: ['OFFLINE', 'ONLINE', 'ON_TRIP'], default: 'OFFLINE' },
+    hubId: { type: String, enum: ['gla-university', 'janam-bhoomi', 'chhatikara'] },
     // GeoJSON point, [lng, lat]. `default: undefined` stops Mongoose saving an empty
     // coordinates array, which the 2dsphere index would reject.
     location: {

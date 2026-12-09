@@ -18,6 +18,7 @@ export const env = {
   port: Number(process.env.PORT) || 5000,
   mongoUri: process.env.MONGO_URI,
   jwtSecret: process.env.JWT_SECRET,
+  adminPassword: process.env.ADMIN_PASSWORD,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   osrmUrl: process.env.OSRM_URL || 'https://router.project-osrm.org',
   offerTimeoutMs: Number(process.env.OFFER_TIMEOUT_MS) || 15000, // used from Phase 2 (dispatch)

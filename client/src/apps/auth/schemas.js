@@ -2,11 +2,12 @@ import { z } from 'zod';
 
 // Same rules as the server. The server always checks again, this only gives faster feedback.
 export const loginSchema = z.object({
-  email: z.string().trim().email('Enter a valid email'),
+  email: z.string().trim().min(1, 'Enter your email or admin username'),
   password: z.string().min(1, 'Password is required'),
 });
 
 export const registerSchema = loginSchema.extend({
+  email: z.string().trim().email('Enter a valid email'),
   name: z.string().trim().min(2, 'Name is too short'),
   phone: z
     .string()

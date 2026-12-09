@@ -13,6 +13,7 @@ import { Estimate } from '../src/models/Estimate.js';
 import { Transaction } from '../src/models/Transaction.js';
 import { Settings } from '../src/models/Settings.js';
 import { Rating } from '../src/models/Rating.js';
+import { SupportTicket } from '../src/models/SupportTicket.js';
 import { calculateFare, splitFare } from '../src/services/fare.service.js';
 import { haversineKm, toGeoPoint } from '../src/utils/geo.js';
 
@@ -49,9 +50,16 @@ const randomPointNearCentre = (spreadDeg) => ({
 });
 
 async function seed() {
+  if (
+    !env.adminPassword ||
+    Buffer.byteLength(env.adminPassword, 'utf8') < 8 ||
+    Buffer.byteLength(env.adminPassword, 'utf8') > 72
+  ) {
+    throw new Error('Set ADMIN_PASSWORD (8–72 bytes) in server/.env before seeding the database.');
+  }
   await connectDb();
   await Promise.all(
-    [User, Captain, Ride, Offer, Estimate, Transaction, Settings, Rating].map((m) =>
+    [User, Captain, Ride, Offer, Estimate, Transaction, Settings, Rating, SupportTicket].map((m) =>
       m.deleteMany({}),
     ),
   );
@@ -64,12 +72,13 @@ async function seed() {
     },
   });
 
-  const adminHash = await bcrypt.hash('Admin@123', 10);
+  const adminHash = await bcrypt.hash(env.adminPassword, 10);
   const riderHash = await bcrypt.hash('Rider@123', 10);
   const captainHash = await bcrypt.hash('Captain@123', 10);
 
   const admin = await User.create({
     name: 'Admin',
+    username: 'admin',
     email: 'admin@demo.com',
     phone: '9000000000',
     passwordHash: adminHash,
@@ -236,7 +245,7 @@ async function seed() {
   await User.bulkWrite(updates);
 
   console.log('Seed complete.');
-  console.log('  admin    admin@demo.com     / Admin@123');
+  console.log('  admin    username: admin / password: ADMIN_PASSWORD from server/.env');
   console.log('  riders   rider1..5@demo.com   / Rider@123');
   console.log('  captains captain1..25@demo.com / Captain@123  (1-20 approved, 21-25 pending)');
 }

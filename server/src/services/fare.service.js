@@ -2,7 +2,6 @@ import { Estimate } from '../models/Estimate.js';
 import { httpError } from '../utils/httpError.js';
 import { haversineKm, isInServiceArea, toGeoPoint } from '../utils/geo.js';
 import { getRoute } from './routing.service.js';
-import { getSurge } from './surge.service.js';
 import { getSettings } from './settings.service.js';
 
 const ESTIMATE_VALID_MS = 5 * 60 * 1000;
@@ -32,7 +31,7 @@ export function applyFareLock({ estimatedFare, estimatedKm, actualKm, actualMin,
   return calculateFare({ km: actualKm, min: actualMin, surge: estimatedFare.surge, settings });
 }
 
-// POST /fares/estimate. The fare is saved on the server so the client can never choose its own price.
+// POST /fares/estimate returns a route only; fare is calculated after a captain accepts.
 export async function createEstimate(riderId, pickup, drop) {
   const settings = await getSettings();
 
@@ -44,21 +43,11 @@ export async function createEstimate(riderId, pickup, drop) {
   }
 
   const route = await getRoute(pickup, drop);
-  const surge = getSurge(pickup.lat, pickup.lng, settings.surgeCap);
-  const fare = calculateFare({
-    km: route.distanceM / 1000,
-    min: route.durationS / 60,
-    surge,
-    settings,
-  });
-
   const estimate = await Estimate.create({
     riderId,
     pickup: { address: pickup.address || '', point: toGeoPoint(pickup) },
     drop: { address: drop.address || '', point: toGeoPoint(drop) },
     route,
-    fare,
-    surge,
     expiresAt: new Date(Date.now() + ESTIMATE_VALID_MS),
   });
 
@@ -67,8 +56,6 @@ export async function createEstimate(riderId, pickup, drop) {
     pickup: estimate.pickup,
     drop: estimate.drop,
     route: estimate.route,
-    fare: estimate.fare,
-    surge,
     expiresAt: estimate.expiresAt,
   };
 }

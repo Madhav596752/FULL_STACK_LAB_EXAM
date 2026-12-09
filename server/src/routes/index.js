@@ -2,7 +2,9 @@ import { Router } from 'express';
 import authRoutes from './auth.routes.js';
 import captainRoutes from './captain.routes.js';
 import fareRoutes from './fare.routes.js';
+import rideRoutes from './ride.routes.js';
 import adminRoutes from './admin.routes.js';
+import supportRoutes from './support.routes.js';
 
 const router = Router();
 
@@ -10,6 +12,8 @@ router.get('/health', (req, res) => res.json({ success: true, data: { status: 'o
 router.use('/auth', authRoutes);
 router.use('/captains', captainRoutes);
 router.use('/fares', fareRoutes);
+router.use('/rides', rideRoutes);
 router.use('/admin', adminRoutes);
+router.use('/support', supportRoutes);
 
 export default router;

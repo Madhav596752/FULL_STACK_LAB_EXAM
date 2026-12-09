@@ -1,17 +1,15 @@
 # Rapido-lite — PS 05
 
 Bike taxi platform: Rider app, Captain app, Admin console (one codebase).
-**Status: Phase 1 (foundation).** See `SPEC.md` for the full spec and build order.
+**Status: academic demo.** See `SPEC.md` for architecture and current workflow.
 
-## What works in Phase 1
+## What works
 
-- Signup / login (Rider, Captain), JWT, role-protected routes, seeded Admin
-- Captain onboarding (vehicle + dummy licence upload) and admin approval
-- Captain online/offline toggle, live location sent over Socket.io every 4 s
-- Rider: search or tap the map for pickup/drop, route on map, fare estimate (server-calculated)
-- Seed data: 1 admin, 5 riders, 25 captains (20 approved), 30 completed rides with ledger rows
-
-Not built yet: booking, dispatch/offers, ride states, wallet, surge in UI, admin map (Phases 1.5 to 4).
+- Rider and captain registration, JWT login, protected role routes, captain onboarding and admin approval
+- Three captain hubs, online count, ride request broadcast, first-captain-wins acceptance
+- Rider tracking at the captain's selected hub, route display, cancellation, and captain ride map
+- Admin overview, captain approvals, live operations map, ride ledger/refunds, fare settings, and support tickets
+- Demo payment ledger and wallet refunds; no external payment gateway or bank movement
 
 ## Local setup
 
@@ -21,8 +19,9 @@ Needs Node 18+ and a MongoDB (Atlas free tier, or local `mongod`).
 # 1. server
 cd server
 npm install
-cp .env.example .env          # fill MONGO_URI and JWT_SECRET
-npm run seed                  # demo data
+cp .env.example .env          # fill MONGO_URI, JWT_SECRET, and ADMIN_PASSWORD
+npm run seed:admin            # safely create/update admin without deleting other data
+npm run seed                  # optional: resets the database and loads all demo data
 npm run dev                   # http://localhost:5000
 
 # 2. client (new terminal)
@@ -34,17 +33,21 @@ npm run dev                   # http://localhost:5173
 
 ## Test credentials
 
-| Role | Email | Password |
+| Role | Username / Email | Password |
 |---|---|---|
-| Admin | admin@demo.com | Admin@123 |
+| Admin | `admin` | Value of `ADMIN_PASSWORD` in `server/.env` |
 | Rider | rider1@demo.com (to rider5) | Rider@123 |
 | Captain | captain1@demo.com (1-20 approved, 21-25 pending) | Captain@123 |
 
+Use a unique, strong `ADMIN_PASSWORD`. The password is never stored in source code; the seed
+command stores only a bcrypt hash.
+
 ## Try it
 
-1. Log in as `captain1@demo.com`, tap **Go online** (allow location or use the demo centre).
+1. Log in as `captain1@demo.com`, choose a hub, and tap **Go online**.
 2. Log in as `rider1@demo.com`, set pickup and drop, tap **See fare**.
-3. Register a new captain, submit details, then approve them as `admin@demo.com`.
+3. Register a captain, submit details, then approve them as admin. Admin can also inspect rides and
+   the wallet ledger, update fares, issue ledger-backed demo wallet refunds, and respond to support tickets.
 
 ## Project layout
 
@@ -66,15 +69,22 @@ Base `/api/v1`. Success: `{ success, data }`. Error: `{ success:false, error:{ c
 | GET | /auth/me | Auth |
 | GET | /captains/me | Captain |
 | POST | /captains/onboard (multipart: vehicleNumber, vehicleModel, vehicleColour, licence) | Captain |
-| PATCH | /captains/me/status `{ status, lat?, lng? }` | Approved captain |
+| PATCH | /captains/me/status `{ status, hubId? }` | Approved captain |
 | POST | /fares/estimate `{ pickup, drop }` | Rider |
 | GET | /admin/captains?approved=&page=&limit= | Admin |
 | PATCH | /admin/captains/:id `{ approved }` | Admin |
+| GET | /admin/overview, /admin/live, /admin/rides | Admin |
+| GET/PATCH | /admin/settings | Admin |
+| GET | /admin/transactions | Admin |
+| POST | /admin/rides/:id/refund | Admin (completed wallet rides only) |
+| GET/POST | /support | Rider or Captain |
+| GET/PATCH | /admin/support | Admin |
 
-Socket.io (JWT in `auth.token`): `captain:location { lat, lng, heading, speed }` (captain to server).
+Captain locations stay fixed at the selected hub. Client GPS is not used for virtual captains.
 
 ## Known limitations
 
-- Booking, dispatch, ride lifecycle, wallet and admin map are not built yet.
-- Live positions are in memory, so they reset when the server restarts (captains re-send within seconds).
+- Payments and refunds update the demo wallet ledger only; they do not call a payment provider.
+- Online captain positions are restored from each captain's selected hub when the server restarts.
+- MongoDB transactions require a replica set.
 - Public OSRM and Nominatim are rate limited. If OSRM is down the estimate uses an approximate route and says so.

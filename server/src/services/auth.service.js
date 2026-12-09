@@ -33,7 +33,10 @@ export async function register({ name, email, phone, password, role }) {
 }
 
 export async function login({ email, password }) {
-  const user = await User.findOne({ email }).select('+passwordHash');
+  const identifier = email.trim().toLowerCase();
+  const query =
+    identifier === 'admin' ? { username: 'admin', role: 'ADMIN' } : { email: identifier };
+  const user = await User.findOne(query).select('+passwordHash');
   const passwordOk = user && (await bcrypt.compare(password, user.passwordHash));
   // Same message for unknown email and wrong password, so nobody can probe which emails exist.
   if (!passwordOk) throw httpError(401, 'INVALID_CREDENTIALS', 'Wrong email or password');
