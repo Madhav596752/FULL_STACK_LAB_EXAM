@@ -7,9 +7,13 @@ const FILTERS = [
   { label: 'Approved', value: 'true' },
   { label: 'All', value: undefined },
 ];
+const PAGE_SIZE = 5;
 
 export default function CaptainsPanel() {
   const [filter, setFilter] = useState(FILTERS[0]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [captains, setCaptains] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -19,16 +23,20 @@ export default function CaptainsPanel() {
     setLoading(true);
     setError('');
     try {
-      const params = { limit: 100 };
+      const params = { page, limit: PAGE_SIZE };
       if (filter.value !== undefined) params.approved = filter.value;
       const { data } = await api.get('/admin/captains', { params });
       setCaptains(data.data.items);
+      setTotal(data.data.total);
+      const nextTotalPages = data.data.totalPages || 1;
+      setTotalPages(nextTotalPages);
+      setPage((currentPage) => Math.min(currentPage, nextTotalPages));
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, page]);
 
   useEffect(() => {
     load();
@@ -60,7 +68,10 @@ export default function CaptainsPanel() {
         {FILTERS.map((item) => (
           <button
             key={item.label}
-            onClick={() => setFilter(item)}
+            onClick={() => {
+              setFilter(item);
+              setPage(1);
+            }}
             className={`rounded-full border px-4 py-2 text-sm font-semibold ${
               filter.label === item.label ? 'border-ink bg-brand' : 'border-gray-300 bg-white'
             }`}
@@ -129,6 +140,34 @@ export default function CaptainsPanel() {
             </li>
           ))}
       </ul>
+
+      {!loading && !error && total > 0 && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-gray-600">
+            Showing {Math.min((page - 1) * PAGE_SIZE + 1, total)}–
+            {Math.min(page * PAGE_SIZE, total)} of {total}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}
+              disabled={page <= 1}
+              className="rounded-lg border bg-white px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <span className="px-2 text-sm font-semibold">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              onClick={() => setPage((currentPage) => Math.min(totalPages, currentPage + 1))}
+              disabled={page >= totalPages}
+              className="rounded-lg border bg-white px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
