@@ -10,7 +10,7 @@ Bike-taxi platform: Rider app, Captain app, Admin console, and a 20-captain rout
 | Member | Roll No. 
 |---|---|---|---|
 | `MADHAV GARG` | `2415800051`
-| `Krishna npm run devGOPAL KASHYAP` | `2415800047` 
+| `Krishna GOPAL KASHYAP` | `2415800047` 
 | `LAXMI` | `2415800050` 
 | `LAKSHAY GOYAL` | `2415800049` 
 | `KRITIKA KANCHAN` | `2415800048` 
